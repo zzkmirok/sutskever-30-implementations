@@ -1,24 +1,60 @@
 import torch
 import torch.nn as nn
 from collections import Counter
-
+from torch.utils.data import Dataset
 class Vocab:
-    def __init__(self, texts, max_size=5000, min_freq=2):
-        self.char_counts = Counter("".join(texts))
-        # 只要频率高的前 max_size 个字
-        self.idx_to_char = ['<PAD>', '<UNK>', '<SOS>', '<EOS>']
-        for char, freq in self.char_counts.most_common(max_size):
-            if freq >= min_freq:
-                self.idx_to_char.append(char)
+    def __init__(self, texts, max_size=10000, min_freq=2):
+        # 1. 简单的分词（按空格切分，去掉标点）
+        word_counts = Counter()
+        for text in texts:
+            word_counts.update(text.lower().split())
         
-        self.char_to_idx = {ch: i for i, ch in enumerate(self.idx_to_char)}
-        self.vocab_size = len(self.idx_to_char)
+        # 2. 预留特殊 Token
+        # <pad>: 填充符号，<unk>: 未知词
+        self.id_to_str = {0: "<pad>", 1: "<unk>"}
+        self.str_to_id = {"<pad>": 0, "<unk>": 1}
+        
+        # 3. 选出高频词进入词典
+        idx = 2
+        for word, freq in word_counts.most_common(max_size):
+            if freq >= min_freq:
+                self.str_to_id[word] = idx
+                self.id_to_str[idx] = word
+                idx += 1
+    
+    def __len__(self):
+        return len(self.id_to_str)
 
     def encode(self, text):
-        return [self.char_to_idx.get(ch, self.char_to_idx['<UNK>']) for ch in text]
+        """将文本转为数字列表"""
+        return [self.str_to_id.get(word, self.str_to_id["<unk>"]) for word in text.lower().split()]
 
-    def decode(self, indices):
-        return "".join([self.idx_to_char[i] for i in indices])
+class IMDbDataset(Dataset):
+    def __init__(self, texts, labels, vocab, max_len=50):
+        self.texts = texts
+        self.labels = labels
+        self.vocab = vocab
+        self.max_len = max_len
+
+    def __len__(self):
+        return len(self.texts)
+
+    def __getitem__(self, idx):
+        # 1. 文本转数字索引
+        tokens = self.vocab.encode(self.texts[idx])
+        
+        # 2. 截断与补齐 (Padding)
+        if len(tokens) < self.max_len:
+            # 补 <PAD> (索引为0)
+            tokens = tokens + [0] * (self.max_len - len(tokens))
+        else:
+            tokens = tokens[:self.max_len]
+            
+        return {
+            "x": torch.tensor(tokens, dtype=torch.long),
+            "y": torch.tensor(self.labels[idx], dtype=torch.long)
+        }
+    
 
 class myLSTMCell(nn.Module):
     def __init__(self, input_size: int, hidden_size: int):
@@ -37,8 +73,7 @@ class myLSTMCell(nn.Module):
 
         c_next = f * c_prev + g * i
         h_next = torch.tanh(c_next) * o
-        return h_next, c_next
-    
+        return h_next, c_next  
 
 class myLSTM(nn.Module):
 
@@ -66,8 +101,8 @@ class myLSTM(nn.Module):
 
         embeds = self.embedding(x)
         
-        h : torch.Tensor = torch.zeros(batch_size, self.hidden_size)
-        c : torch.Tensor = torch.zeros(batch_size, self.hidden_size)
+        h : torch.Tensor = torch.zeros(batch_size, self.hidden_size, device=x.device, dtype=embeds.dtype)
+        c : torch.Tensor = torch.zeros(batch_size, self.hidden_size, device=x.device, dtype=embeds.dtype)
         
         outputs = []
         for t in range(seq_len):

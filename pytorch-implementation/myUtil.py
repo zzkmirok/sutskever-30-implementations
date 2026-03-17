@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+from torch.utils.data import DataLoader
 from abc import ABC, abstractmethod
 from typing import Type
 import copy
@@ -97,3 +98,45 @@ class SentimentTask:
     def save_checkpoint(self, path):
         torch.save(self.model.state_dict(), path)
         print(f"Model saved to {path}")
+
+
+class MyTrainer:
+    def __init__(self, max_epochs: int = 100):
+        self.max_epochs = max_epochs
+
+    def fit(self, 
+            task : SentimentTask, 
+            train_loader : DataLoader, 
+            val_loader : DataLoader):
+        print(f"开始训练，计划运行 {self.max_epochs} 个 Epoch...")
+        
+        for epoch in range(self.max_epochs):
+            # 1. 每个 Epoch 开始前，重置计分器
+            task.train_metric.reset()
+            task.val_metric.reset()
+            # Loss 和 Accurate 分开来表示
+            # 2. 【训练阶段】
+            total_train_loss = 0
+            for batch in train_loader:
+                # 假设 batch 是字典: {"x": ..., "y": ...}
+                # 我们可以解包传给 task
+                loss = task.training_step(batch['x'], batch['y'])
+                total_train_loss += loss
+
+            # 3. 【验证阶段】
+            total_val_loss = 0
+            for batch in val_loader:
+                loss = task.validation_step(batch['x'], batch['y'])
+                total_val_loss += loss
+
+            # 4. 【汇报成绩】
+            # 直接调用计算好的平均值
+            train_acc = task.train_metric() 
+            val_acc = task.val_metric()
+            
+            avg_train_loss = total_train_loss / len(train_loader)
+            avg_val_loss = total_val_loss / len(val_loader)
+
+            print(f"Epoch [{epoch+1}/{self.max_epochs}] "
+                  f"| Train Loss: {avg_train_loss:.4f} Acc: {train_acc:.2%} "
+                  f"| Val Loss: {avg_val_loss:.4f} Acc: {val_acc:.2%}")
