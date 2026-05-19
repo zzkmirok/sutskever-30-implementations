@@ -345,7 +345,7 @@ def verify_equivalence():
         optimizer.step()
 
     assert loss.item() < initial_loss * 0.1
-    print(f"[PASS] Overfit test: loss {initial_loss:.4f} → {loss.item():.4f}")
+    print(f"[PASS] Overfit test: loss {initial_loss:.4f} -> {loss.item():.4f}")
 
     print("\n" + "=" * 60)
     print("All LSTM verification tests passed!")

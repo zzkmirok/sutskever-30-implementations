@@ -633,7 +633,7 @@ def verify_equivalence():
     final_loss = loss.item()
     assert final_loss < initial_loss * 0.5, \
         f"Failed to overfit: {initial_loss:.4f} -> {final_loss:.4f}"
-    print(f"[PASS] Overfit test: loss {initial_loss:.4f} → {final_loss:.4f}")
+    print(f"[PASS] Overfit test: loss {initial_loss:.4f} -> {final_loss:.4f}")
 
     # Test 4: Encoder-decoder shape check
     enc_dec = TransformerSeq2SeqScratch(
