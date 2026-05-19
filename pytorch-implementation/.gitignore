@@ -1,0 +1,18 @@
+# Ignore large datasets and downloaded files
+pytorch-implementation/data/
+pytorch-implementation/datasets/data/
+pytorch-implementation/checkpoints/
+*.pt
+*.pth
+*.ckpt
+!pytorch-implementation/tests/*.pt
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Environment
+.env
+*.egg-info/
