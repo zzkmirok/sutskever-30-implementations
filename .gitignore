@@ -159,11 +159,14 @@ $RECYCLE.BIN/
 *.pth
 *.ckpt
 data/
-datasets/
 checkpoints/
 outputs/
 runs/
 wandb/
+
+# Allow pytorch-implementation datasets (source code, not data)
+!pytorch-implementation/datasets/
+!pytorch-implementation/datasets/**
 
 # Large model files (if any get added)
 *.bin
